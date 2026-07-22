@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fruit & Vegetable Slicing Game</title>
+<style>
+    body{
+        margin:0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(to bottom, #b3e5fc, #e8f5e9);
+        overflow:hidden;
+    }
+
+    /* Main Menu */
+    #menu{
+        position:absolute;
+        top:0; left:0;
+        width:100%; height:100%;
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+        align-items:center;
+        background: rgba(255,255,255,0.95);
+        z-index:200;
+        padding:20px;
+    }
+
+    #menu h1{
+        font-size:50px;
+        color:#1b5e20;
+        margin-bottom:20px;
+    }
+
+    #objectives{
+        background:white;
+        padding:15px;
+        border-radius:12px;
+        width:90%;
+        max-width:700px;
+        border:2px solid #1b5e20;
+        text-align:left;
+        margin-bottom:20px;
+    }
+
+    #menu button{
+        padding:12px 25px;
+        font-size:18px;
+        font-weight:bold;
+        background:#2e7d32;
+        color:white;
+        border:none;
+        border-radius:12px;
+        cursor:pointer;
+    }
+
+    /* Labels */
+    #labels{
+        position:absolute;
+        top:10px;
+        left:50%;
+        transform:translateX(-50%);
+        width:90%;
+        max-width:1000px;
+        display:flex;
+        justify-content:space-between;
+        gap:5px;
+        z-index:150;
+    }
+
+    .label{
+        background:#2e7d32;
+        color:white;
+        padding:10px;
+        border-radius:10px;
+        flex:1;
+        font-size:13px;
+        font-weight:bold;
+        text-align:center;
+    }
+
+    .active{
+        background:#ff9800;
+    }
+
+    /* Game Area */
+    #gameArea{
+        width:100vw;
+        height:100vh;
+        background: linear-gradient(to bottom, #87ceeb, #ffffff);
+        position:fixed;
+        top:0;
+        left:0;
+        overflow:hidden;
+        touch-action:none;
+        cursor:crosshair;
+        display:none;
+    }
+
+    .item{
+        position:absolute;
+        font-size:90px;
+        user-select:none;
+    }
+
+    .slice{
+        position:absolute;
+        width:8px;
+        height:50px;
+        background:white;
+        border-radius:5px;
+        pointer-events:none;
+        transform:rotate(25deg);
+    }
+
+    #hud{
+        position:absolute;
+        top:80px;
+        left:10px;
+        right:10px;
+        display:flex;
+        justify-content:space-between;
+        font-size:22px;
+        font-weight:bold;
+        color:#1b5e20;
+        z-index:100;
+    }
+
+    #exitBtn{
+        position:absolute;
+        top:130px;
+        right:20px;
+        padding:10px 20px;
+        background:#d32f2f;
+        color:white;
+        border:none;
+        border-radius:10px;
+        cursor:pointer;
+        z-index:101;
+    }
+
+    /* Round Animation */
+    #roundAnimation{
+        position:absolute;
+        top:50%;
+        left:50%;
+        transform:translate(-50%, -50%);
+        font-size:60px;
+        font-weight:bold;
+        color:#ff5722;
+        text-shadow:3px 3px 8px white;
+        opacity:0;
+        z-index:300;
+        pointer-events:none;
+    }
+
+    .showRound{
+        animation:pop 1.5s ease forwards;
+    }
+
+    @keyframes pop{
+        0%{transform:translate(-50%, -50%) scale(0.3); opacity:0;}
+        30%{transform:translate(-50%, -50%) scale(1.3); opacity:1;}
+        70%{transform:translate(-50%, -50%) scale(1); opacity:1;}
+        100%{transform:translate(-50%, -50%) scale(0.5); opacity:0;}
+    }
+
+    /* Win Screen */
+    #winScreen{
+        position:absolute;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        background:rgba(0,0,0,0.8);
+        display:none;
+        flex-direction:column;
+        justify-content:center;
+        align-items:center;
+        color:white;
+        z-index:400;
+    }
+
+    #winScreen h1{
+        font-size:70px;
+        color:#ffeb3b;
+        margin-bottom:20px;
+    }
+
+    #winScreen p{
+        font-size:30px;
+        margin-bottom:20px;
+    }
+
+    #winScreen button{
+        padding:12px 25px;
+        font-size:20px;
+        font-weight:bold;
+        background:#2e7d32;
+        color:white;
+        border:none;
+        border-radius:12px;
+        cursor:pointer;
+    }
+</style>
+</head>
+<body>
+
+<!-- Main Menu -->
+<div id="menu">
+    <h1>🍉 Fruit & Vegetable Slicing Game 🍎</h1>
+
+    <div id="objectives">
+        <h3>🎯 Game Objectives</h3>
+        <ul>
+            <li>Slice the fruits and vegetables by dragging your pointer across them.</li>
+            <li>Avoid slicing the bomb (💣), or you will lose 1 heart.</li>
+            <li>You have 3 hearts/lives. Lose all hearts and the game is over.</li>
+            <li>Slice 5 fruits/vegetables to complete each level.</li>
+            <li>Complete all 5 levels to win the game.</li>
+        </ul>
+    </div>
+
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<!-- Labels -->
+<div id="labels">
+    <div class="label active" id="label1">Level 1<br>Easy</div>
+    <div class="label" id="label2">Level 2<br>Medium Easy</div>
+    <div class="label" id="label3">Level 3<br>Medium Hard</div>
+    <div class="label" id="label4">Level 4<br>Hard</div>
+    <div class="label" id="label5">Level 5<br>Difficulty</div>
+</div>
+
+<!-- Game Area -->
+<div id="gameArea">
+    <div id="hud">
+        <div>Score: <span id="score">0</span></div>
+        <div>Level: <span id="level">1</span></div>
+        <div>Lives: <span id="lives">❤️❤️❤️</span></div>
+    </div>
+
+    <button id="exitBtn" onclick="exitGame()">Exit</button>
+    <div id="roundAnimation"></div>
+</div>
+
+<!-- Win Screen -->
+<div id="winScreen">
+    <h1>🎉 YOU WIN! 🎉</h1>
+    <p>Your Final Score: <span id="finalScore">0</span></p>
+    <button onclick="exitGame()">Back to Menu</button>
+</div>
+
+<script>
+const menu = document.getElementById("menu");
+const gameArea = document.getElementById("gameArea");
+const scoreEl = document.getElementById("score");
+const levelEl = document.getElementById("level");
+const livesEl = document.getElementById("lives");
+const roundAnimation = document.getElementById("roundAnimation");
+const winScreen = document.getElementById("winScreen");
+const finalScore = document.getElementById("finalScore");
+
+let score = 0;
+let lives = 3;
+let currentLevel = 1;
+let speed = 2;
+let bombChance = 0.05;
+let gameInterval;
+let slicing = false;
+let slicedCount = 0;
+
+const items = [
+    "🍎","🍏","🍌","🍇","🍊","🍋","🍉","🍓",
+    "🍒","🍑","🥭","🍍","🥝","🍐","🍈","🍅",
+    "🥕","🥦","🌽","🥒","🍆","🥬","🥔","🧅",
+    "🧄","🫑","🌶️","🍠","🥜","🫛"
+];
+
+// Sound and vibration
+function playSliceSound(){
+    const audio = new Audio("https://www.soundjay.com/button/sounds/button-16.mp3");
+    audio.volume = 0.3;
+    audio.play();
+    if(navigator.vibrate) navigator.vibrate(30);
+}
+
+function playBombSound(){
+    const audio = new Audio("https://www.soundjay.com/explosion/sounds/explosion-01.mp3");
+    audio.volume = 0.5;
+    audio.play();
+    if(navigator.vibrate) navigator.vibrate([100,50,100]);
+}
+
+function playWinSound(){
+    const audio = new Audio("https://www.soundjay.com/button/sounds/button-4.mp3");
+    audio.volume = 0.5;
+    audio.play();
+    if(navigator.vibrate) navigator.vibrate([200,100,200,100,300]);
+}
+
+function updateHUD(){
+    scoreEl.textContent = score;
+    levelEl.textContent = currentLevel;
+    livesEl.textContent = "❤️".repeat(lives);
+}
+
+function showRound(text){
+    roundAnimation.textContent = text;
+    roundAnimation.classList.remove("showRound");
+    void roundAnimation.offsetWidth;
+    roundAnimation.classList.add("showRound");
+}
+
+function setDifficulty(){
+    document.querySelectorAll(".label").forEach(l => l.classList.remove("active"));
+    document.getElementById("label"+currentLevel).classList.add("active");
+
+    switch(currentLevel){
+        case 1: speed = 2; bombChance = 0.05; break;
+        case 2: speed = 3; bombChance = 0.10; break;
+        case 3: speed = 5; bombChance = 0.20; break;
+        case 4: speed = 7; bombChance = 0.30; break;
+        case 5: speed = 10; bombChance = 0.45; break;
+    }
+}
+
+async function startGame(){
+    score = 0;
+    lives = 3;
+    currentLevel = 1;
+    slicedCount = 0;
+
+    updateHUD();
+    setDifficulty();
+
+    menu.style.display = "none";
+    gameArea.style.display = "block";
+
+    if(document.documentElement.requestFullscreen){
+        await document.documentElement.requestFullscreen();
+    }
+
+    clearInterval(gameInterval);
+    gameInterval = setInterval(createItem, 800);
+}
+
+function exitGame(){
+    clearInterval(gameInterval);
+    gameArea.style.display = "none";
+    menu.style.display = "flex";
+    winScreen.style.display = "none";
+
+    if(document.fullscreenElement){
+        document.exitFullscreen();
+    }
+
+    document.querySelectorAll(".item").forEach(item => item.remove());
+}
+
+gameArea.addEventListener("pointerdown", () => slicing = true);
+gameArea.addEventListener("pointerup", () => slicing = false);
+gameArea.addEventListener("pointerleave", () => slicing = false);
+
+gameArea.addEventListener("pointermove", (e) => {
+    if(!slicing) return;
+
+    const rect = gameArea.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const trail = document.createElement("div");
+    trail.classList.add("slice");
+    trail.style.left = x + "px";
+    trail.style.top = y + "px";
+    gameArea.appendChild(trail);
+    setTimeout(() => trail.remove(), 80);
+
+    document.querySelectorAll(".item").forEach(item => {
+        const r = item.getBoundingClientRect();
+
+        if(e.clientX > r.left && e.clientX < r.right &&
+           e.clientY > r.top && e.clientY < r.bottom){
+
+            if(item.dataset.sliced) return;
+            item.dataset.sliced = "true";
+
+            if(item.textContent === "💣"){
+                lives--;
+                playBombSound();
+                updateHUD();
+                item.remove();
+
+                if(lives <= 0){
+                    clearInterval(gameInterval);
+                    alert("💔 Game Over!");
+                    exitGame();
+                }
+            } else {
+                score++;
+                slicedCount++;
+                playSliceSound();
+                updateHUD();
+                item.remove();
+
+                if(slicedCount >= 5 && currentLevel < 5){
+                    currentLevel++;
+                    slicedCount = 0;
+                    setDifficulty();
+                    updateHUD();
+                    showRound("ROUND " + currentLevel);
+                }
+
+                if(currentLevel === 5 && score >= 25){
+                    clearInterval(gameInterval);
+                    playWinSound();
+
+                    finalScore.textContent = score;
+                    winScreen.style.display = "flex";
+                }
+            }
+        }
+    });
+});
+
+function createItem(){
+    const item = document.createElement("div");
+    item.classList.add("item");
+
+    const isBomb = Math.random() < bombChance;
+    item.textContent = isBomb ? "💣" : items[Math.floor(Math.random()*items.length)];
+
+    let x = Math.random() * (window.innerWidth - 120);
+    let y = window.innerHeight;
+
+    item.style.left = x + "px";
+    item.style.top = y + "px";
+
+    gameArea.appendChild(item);
+
+    const move = setInterval(() => {
+        y -= speed;
+        item.style.top = y + "px";
+
+        if(y < -120){
+            clearInterval(move);
+            item.remove();
+        }
+    }, 20);
+}
+</script>
+
+</body>
+</html>
